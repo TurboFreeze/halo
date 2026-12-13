@@ -1,0 +1,33 @@
+advantage_method: z_norm
+dataset:
+- groups.jsonl
+dataset_num_proc: 1
+drop_degenerate_groups: false
+eval_strategy: 'no'
+generate_eval_examples: false
+gradient_accumulation_steps: 8
+gradient_checkpointing: true
+gradient_checkpointing_kwargs:
+  use_reentrant: true
+kl_beta: 0.0
+learning_rate: 1.0e-05
+logging_nan_inf_filter: false
+logging_steps: 1
+lora_dropout: 0.0
+lora_target_modules: .*language_model\.layers\.\d+\.self_attn\.(q_proj|k_proj|v_proj|relative_position_bias|o_proj)\.linear
+lr_scheduler_type: constant
+max_completion_length: 1
+max_prompt_length: 1024
+max_steps: 202
+model_name_or_path: thinkingmachines/Inkling-2-Mini
+model_revision: fcd43a4241eb71e9f56f5f4d4bb125438cc613d9
+moe_balancing: none
+output_dir: adapter
+pad_token: <|endoftext|>
+per_device_train_batch_size: 1
+report_to: none
+save_steps: 25
+save_strategy: steps
+save_total_limit: 2
+test_size: null
+use_peft: true

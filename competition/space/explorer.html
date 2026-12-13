@@ -1,0 +1,19 @@
+<section id="results-explorer" class="explorer" hidden>
+  <h3>Explore predictions by hop</h3>
+  <div class="explorer-controls">
+    <label>Table layout
+      <select id="explorer-layout">
+        <option value="shuffled">Shuffled</option>
+        <option value="ordered">Ordered</option>
+      </select>
+    </label>
+    <label>Requested hops
+      <input id="explorer-hop" type="range" min="1" max="10" value="7">
+      <output id="explorer-depth" for="explorer-hop">7</output>
+    </label>
+  </div>
+  <div aria-live="polite">
+    <p id="explorer-split"></p>
+    <div id="explorer-chart"></div>
+  </div>
+</section>
