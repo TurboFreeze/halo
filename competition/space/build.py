@@ -21,7 +21,6 @@ def render_writeup():
         tex, display="block" if options.get("display_mode") else "inline"
     ))
     source = (COMPETITION / "WRITEUP.md").read_text()
-    source = source.replace("\nDraft for editorial review\n", "")
     tokens = markdown.parse(source)
     figures = set()
     for index, token in enumerate(tokens):

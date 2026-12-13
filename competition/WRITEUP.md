@@ -1,7 +1,5 @@
 # Can post-training improve multi-hop lookup in Inkling 2 Mini?
 
-Draft for editorial review
-
 ## Abstract
 
 Following a chain of references means keeping track of both where you are and when to stop. We use a synthetic lookup task to test whether Inkling 2 Mini, a transformer that reuses its middle layers, can learn to follow longer chains after training on shorter ones. We first teach the model to select the correct endpoint with supervised fine-tuning (SFT), then use Halo offline GRPO to learn from groups of correct and incorrect answers sampled from the SFT model.
@@ -85,6 +83,8 @@ GRPO started from the SFT adapter. We selected the GRPO checkpoint on developmen
 
 ## What did the reward experiments show?
 
+In the baseline, some mistakes landed a step early or late, while others picked a distractor elsewhere in the table. Those failures suggested different problems. A model that stops one step early has at least selected a link on the right chain. We wanted to see whether deliberately scoring off-chain answers lower than on-chain misses would help the model learn to follow the links, especially when it sampled no correct answer at all. We compared that partial-credit rule with exact match, which gives every mistake the same score.
+
 For a prompt with target hop $h$, let $y$ be the sampled next token, $y^*$ the correct choice token, and $j(y)$ the hop reached by the identifier attached to that choice. If the token does not name a listed choice, or the choice is off the chain, $j(y)$ is undefined.
 
 The **exact-match reward** is $r_{\mathrm{exact}}(y)=\mathbf{1}[y=y^*]$. The **shaped reward** gives partial credit by hop distance:
@@ -121,7 +121,7 @@ Early and late answers get the same partial credit at equal distances. Halo conv
 
 The cleanest reward comparison starts both GRPO-only runs from the base model, uses the same sampled answers, and changes only the reward. Exact match reached **58.00%**, compared with **56.50%** for partial credit. That 1.50-point lead favored exact match for this experiment, though the paired 95% interval for the lead (−0.75 to +3.75 points) leaves the ranking uncertain.
 
-Partial credit was designed to give the model a signal when none of its samples hit the target. In the original rollout pool, 148 of 1,000 prompt groups contained only wrong answers. Shaping gave 73 of those groups unequal rewards. That extra signal can reward a useful distinction, such as reaching the chain instead of picking a distractor. It can also reinforce a wrong stopping point. For example, in one saved group, seven wrong on-chain answers earned 0.05 and one answer earned zero. With group normalization, the seven wrong answers receive positive advantages because they scored above the group mean. That is one plausible reason why shaping improved the signal available during training without improving exact accuracy on this evaluation.
+In the original rollout pool, 148 of 1,000 prompt groups contained only wrong answers. Shaping gave 73 of those groups unequal rewards. That extra signal can reward a useful distinction, such as reaching the chain instead of picking a distractor. It can also reinforce a wrong stopping point. For example, in one saved group, seven wrong on-chain answers earned 0.05 and one answer earned zero. With group normalization, the seven wrong answers receive positive advantages because they scored above the group mean. That is one plausible reason why shaping improved the signal available during training without improving exact accuracy on this evaluation.
 
 ### What changed after the SFT warm start?
 
@@ -211,6 +211,14 @@ Scores stayed within 0.5 percentage points of the base model on each sample. The
 ## Limitations
 
 The results measure one checkpoint on synthetic multiple-choice lookup. The intervals capture variation across graphs for that checkpoint. Architectural attribution would require a loop-count or non-looped control. Open-ended lookup and transfer to real-world reference chains remain untested.
+
+## Takeaways and further work
+
+Inkling 2 Mini often lost track of the chain even when the entire table was in the prompt and the answer took a single token. That makes this a useful test of a skill that comes up whenever one reference leads to another. Following a software dependency to the package that introduces it, or tracing a report field back to its source column, requires the same basic operation. Those tasks also bring ambiguity and missing information, so a useful next test would use real dependency or lineage records with independently verified endpoints.
+
+The gains came from a small training recipe. We used 1,000 supervised examples and 202 groups of sampled answers for the selected GRPO run. On fresh shuffled chains at 7–10 hops, beyond the depths used in either training stage, accuracy rose from 51.33% for the base model to 67.25% after SFT and 77.67% after GRPO. SFT did most of the work on shorter chains and remained the strongest checkpoint on shuffled 1–6-hop validation. The extra RL stage earned its place on the longer chains.
+
+The shared layers make it tempting to ask whether successive passes track successive links. The accuracy curves alone leave room for other explanations, including distractor interference, sensitivity to row order, or difficulty keeping count. A mechanistic follow-up could probe for the current identifier and hop count after each pass in the base and adapted checkpoints, then patch activations across matched prompts to test whether those signals drive the answer. A matched loop-count or non-looped control would help isolate what the architecture contributes. Finding where the chain state is lost, or where post-training makes it easier to recover, could guide the choice of training examples or the allocation of compute in future compact models.
 
 ## Reproduction
 
